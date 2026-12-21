@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bingo di Natale</title>
-<meta name="description" content="Bingo di Natale: ognuno entra con il codice della partita e il suo nome, gioca sulla sua cartella e riceve un avviso quando gli altri fanno linea o bingo.">
+<meta name="description" content="Bingo di Natale: ognuno entra con il codice della partita e il suo nome, gioca sulla sua cartella e riceve un avviso quando gli altri fanno la prima linea, sono a una casella dal bingo o vincono.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -14,13 +14,12 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 button,input,textarea{font:inherit}
 button{cursor:pointer}
-button:disabled{opacity:.6;cursor:default}
+button:disabled{cursor:default}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 h1{font:400 clamp(32px,6vw,52px)/1.05 "Bagel Fat One",Georgia,serif;margin:0}
 h1 span{color:var(--gold)}
 .btn{min-height:48px;padding:10px 20px;border-radius:999px;border:2px solid var(--gold);background:var(--gold);color:#1d1d1b;font-weight:800}
 .btn.ghost{background:transparent;color:var(--ink)}
-.btn.warn{background:var(--red);border-color:var(--red);color:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -46,9 +45,22 @@ h1 span{color:var(--gold)}
 #lista:focus{outline:none;border-color:var(--red)}
 .back{background:none;border:0;color:#5b5b55;text-decoration:underline;font-size:14px;min-height:44px;justify-self:start;padding:0}
 </style>
+<section class="login" id="s0" hidden>
+  <h1>Bingo di <span>Natale</span></h1>
+  <form class="box" id="f0" novalidate>
+    <h2>Prepara la lista</h2>
+    <p>Un evento per riga, almeno 9. Dopo non si potrà più vedere né cambiare. Se un evento contiene un altro (es. "La Stefi bara al gioco" e la versione "palesemente"), non finiscono mai sulla stessa cartella.</p>
+    <textarea id="lista" aria-label="Lista degli eventi, uno per riga"></textarea>
+    <p class="err" id="e0"></p>
+    <button class="btn" type="submit" id="creaOk">Crea la partita</button>
+    <button class="back" type="button" id="ripristina">Rimetti la lista originale</button>
+    <button class="back" type="button" id="annulla">Annulla</button>
+  </form>
+</section>
+
 <section class="login" id="s1" hidden>
   <h1>Bingo di <span>Natale</span></h1>
-  <p>Ognuno gioca sul suo telefono con la sua cartella. Quando qualcuno fa linea o bingo, gli altri ricevono l'avviso.</p>
+  <p>Ognuno gioca sul suo telefono con la sua cartella. Quando qualcuno fa la prima linea, è a una casella dal bingo o vince, gli altri ricevono l'avviso.</p>
   <form class="box" id="f1" novalidate>
     <h2>Entra nella partita</h2>
     <label for="codeIn">Codice della partita</label>
@@ -57,19 +69,6 @@ h1 span{color:var(--gold)}
     <button class="btn" type="submit">Entra</button>
     <div class="or">oppure</div>
     <button class="btn ghost" type="button" id="crea">Crea una nuova partita</button>
-  </form>
-</section>
-
-<section class="login" id="s0" hidden>
-  <h1>Bingo di <span>Natale</span></h1>
-  <form class="box" id="f0" novalidate>
-    <h2>Prepara la lista</h2>
-    <p>Un evento per riga, almeno 9. Dopo non si potrà più vedere né cambiare. Se un evento contiene un altro (es. "La Stefi bara al gioco" e la versione "palesemente"), non finiscono mai sulla stessa cartella.</p>
-    <textarea id="lista" aria-label="Lista degli eventi, uno per riga"></textarea>
-    <p class="err" id="e0"></p>
-    <button class="btn" type="submit">Crea la partita</button>
-    <button class="back" type="button" id="ripristina">Rimetti la lista originale</button>
-    <button class="back" type="button" id="annulla">Annulla</button>
   </form>
 </section>
 
@@ -100,6 +99,8 @@ h1 span{color:var(--gold)}
 .dot.off::before{background:var(--red)}
 .mini{background:none;border:0;color:var(--ink);text-decoration:underline;font-size:14px;min-height:40px;padding:0 2px;opacity:.9}
 .who{flex-basis:100%;opacity:.85;margin:0}
+.endbar{background:var(--gold);color:#1d1d1b;border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-weight:800}
+.endbar .btn{background:#1d1d1b;border-color:#1d1d1b;color:var(--gold);min-height:44px}
 </style>
 <section class="game" id="s3" hidden>
   <div class="gh">
@@ -112,6 +113,10 @@ h1 span{color:var(--gold)}
     <span class="dot wait" id="stato">Collegamento…</span>
     <p class="who" id="who"></p>
   </div>
+  <div class="endbar" id="endbar" hidden>
+    <span id="endTxt"></span>
+    <button class="btn" type="button" id="riapri">Nuova partita</button>
+  </div>
 
 <style>
 .card{background:var(--card);color:var(--cardInk);border-radius:20px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.35);transition:transform .25s}
@@ -119,14 +124,16 @@ h1 span{color:var(--gold)}
 .top{background:var(--red);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px}
 .top input{flex:1;background:transparent;border:0;border-bottom:2px dashed rgba(255,255,255,.5);color:#fff;font:400 26px/1.1 "Bagel Fat One",Georgia,serif;padding:4px 0;min-height:44px}
 .top input:focus{outline:none;border-bottom-color:var(--gold)}
+.top input:disabled{border-bottom-color:transparent;opacity:1}
 .score{font-weight:800;font-size:14px;white-space:nowrap;background:rgba(0,0,0,.2);padding:6px 10px;border-radius:999px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px}
 .cell{position:relative;aspect-ratio:1;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--cardInk);padding:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:clamp(13px,3.4vw,16px);line-height:1.2;overflow-wrap:break-word;hyphens:auto;transition:background .15s,border-color .15s}
-.cell:hover{border-color:var(--red)}
+.cell:not(:disabled):hover{border-color:var(--red)}
 .cell.on{background:#fde4e6;border-color:var(--red)}
 .cell.on::after{content:"";position:absolute;inset:12%;border:5px solid var(--red);border-radius:50%;opacity:.8;transform:rotate(-12deg);animation:stamp .25s ease-out}
 .cell.inline{background:#fff1c7;border-color:#d9a21b}
 .cell.inline.on::after{border-color:#b8860b}
+.card.locked .cell:not(.on){opacity:.55}
 @keyframes stamp{from{transform:scale(1.6) rotate(-12deg);opacity:0}}
 .foot{padding:0 16px 14px;font-size:14px;color:#5b5b55;min-height:1.5em}
 .foot b{color:var(--red)}
@@ -136,15 +143,38 @@ h1 span{color:var(--gold)}
     <div class="grid" id="grid"></div>
     <div class="foot" id="foot"></div>
   </article>
-
 </section>
 
+<!-- ============ AVVISI E FINE PARTITA ============ -->
 <style>
-#banner{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;background:var(--gold);color:#1d1d1b;font:400 clamp(36px,9vw,72px)/1 "Bagel Fat One",Georgia,serif;padding:18px 34px;border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.5);transition:all .3s;text-align:center;z-index:5;max-width:92vw}
+#banner{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;background:var(--gold);color:#1d1d1b;font:400 clamp(36px,9vw,64px)/1 "Bagel Fat One",Georgia,serif;padding:18px 30px;border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.5);transition:all .3s;text-align:center;z-index:5;max-width:92vw}
 #banner small{display:block;font:800 18px/1.3 Nunito,sans-serif;margin-top:6px}
 #banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+.modal{position:fixed;inset:0;z-index:8;background:rgba(5,20,15,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.mbox{background:var(--card);color:var(--cardInk);border-radius:24px;padding:26px 22px;max-width:420px;width:100%;display:grid;gap:12px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.55);animation:pop .35s ease-out}
+.mbox h2{margin:0;font:400 clamp(34px,9vw,48px)/1.05 "Bagel Fat One",Georgia,serif;color:var(--red)}
+.mbox.lose h2{color:#2b2b2b}
+.mbox p{margin:0;font-size:17px}
+.mbox .btn{width:100%}
+.mbox .back{justify-self:center}
+.next{background:#fff1c7;border-radius:16px;padding:12px;display:grid;gap:10px}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
 </style>
 <div id="banner" role="status" aria-live="polite"></div>
+<div class="modal" id="fine" hidden role="dialog" aria-modal="true" aria-labelledby="fineT">
+  <div class="mbox" id="fineBox">
+    <h2 id="fineT"></h2>
+    <p id="fineS"></p>
+    <div class="next" id="nextBox" hidden>
+      <p id="nextTxt"></p>
+      <button class="btn" type="button" id="nextGo">Entra nella nuova partita</button>
+    </div>
+    <button class="btn" type="button" id="nuovaP">Crea una nuova partita</button>
+    <button class="back" type="button" id="chiudi">Guarda la mia cartella</button>
+  </div>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js"></script>
 <script>
@@ -179,6 +209,7 @@ const clash = (a, b) => { const x = norm(a), y = norm(b); return x.includes(y) |
 const ls = { get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }, del(k){ try{ localStorage.removeItem(k); }catch(e){} } };
 const rnd = n => Array.from({length:n}, () => ALPHA[Math.floor(Math.random()*ALPHA.length)]).join("");
 const devId = (ls.get("bingo-natale-dev") || (() => { const d = rnd(8).toLowerCase(); ls.set("bingo-natale-dev", d); return d; })());
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 function shuffle(a){ a = a.slice(); for(let i = a.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function pick9(list){
@@ -197,34 +228,42 @@ const newer = (a, b) => !!a && (!b || a.v > b.v || (a.v === b.v && String(a.by) 
 let code = null;          // codice partita
 let me = null;            // { pid, name, items, marks, v, lv, by }
 let list = null;          // { list, v, by }
-let others = {};          // pid -> { name, marks, items, v }
+let ended = null;         // { pid, name } di chi ha vinto
+let nextGame = null;      // { code, name } partita successiva creata da qualcuno
+let others = {};          // pid -> giocatore
+let told = {};            // pid -> { line, one } avvisi gia' dati
 let remote = { list: null, me: null };
 let client = null, connected = false, quietUntil = 0, listWaiters = [], synced = false;
+let prevRoom = null;      // partita appena finita, per annunciare la prossima
 const KEY = () => "bingo-natale-" + code;
-function save(){ if(code) ls.set(KEY(), { me, list }); }
+function save(){ if(code) ls.set(KEY(), { me, list, ended, nextGame }); }
 
 /* ---------- schermate ---------- */
 function show(n){ ["s0", "s1", "s2", "s3"].forEach((s, i) => $(s).hidden = i !== n); }
-
-function goCode(){
-  show(1); $("e1").textContent = "";
-  setTimeout(() => $("codeIn").focus(), 50);
-}
+function goCode(){ show(1); $("e1").textContent = ""; setTimeout(() => $("codeIn").focus(), 50); }
 function goName(){
   show(2); $("code2").textContent = code; $("e2").textContent = "";
+  if(!$("nameIn").value) $("nameIn").value = ls.get("bingo-natale-name") || "";
   setTimeout(() => $("nameIn").focus(), 50);
+}
+function goList(prefill){
+  $("lista").value = (prefill || DEFAULT).join("\n"); $("e0").textContent = "";
+  show(0);
 }
 function goGame(){
   show(3); $("code3").textContent = code;
-  renderCard(); renderWho();
+  renderCard(); renderWho(); renderEnd(false);
 }
 
 function enterRoom(c, isNew, newList){
+  if(client){ try{ client.end(true); }catch(e){} client = null; connected = false; }
   code = c;
   history.replaceState(null, "", "#" + code);
   ls.set("bingo-natale-last", code);
   const saved = ls.get(KEY());
-  me = saved?.me || null; list = saved?.list || null; others = {}; remote = { list: null, me: null }; synced = false; listWaiters = [];
+  me = saved?.me || null; list = saved?.list || null; ended = saved?.ended || null; nextGame = saved?.nextGame || null;
+  others = {}; told = {}; remote = { list: null, me: null }; synced = false; listWaiters = [];
+  $("fine").hidden = true;
   if(isNew && !list) list = { list: newList || DEFAULT.slice(), v: 1, by: devId };
   connect(0, isNew);
   if(me && list) goGame(); else goName();
@@ -238,7 +277,6 @@ const pubMe = () => me && pub("p/" + me.pid, me);
 const pubList = () => list && pub("list", list);
 
 function connect(idx, isNew){
-  if(client){ try{ client.end(true); }catch(e){} client = null; connected = false; }
   if(!window.mqtt){ setStato("off", "Non collegato: gli avvisi non arrivano"); setTimeout(() => ensureList(), 0); return; }
   let opened = false;
   const myCode = code;
@@ -248,14 +286,14 @@ function connect(idx, isNew){
     if(opened || client !== c) return;
     c.end(true);
     if(idx + 1 < BROKERS.length) connect(idx + 1, isNew);
-    else { setStato("off", "Non collegato: riprovo…"); ensureList(); setTimeout(() => { if(code === myCode) connect(0, isNew); }, 8000); }
+    else { setStato("off", "Non collegato: riprovo…"); ensureList(); setTimeout(() => { if(code === myCode && client === c) connect(0, isNew); }, 8000); }
   }, 9000);
   c.on("connect", () => {
     if(client !== c) return;
     opened = true; clearTimeout(giveUp); connected = true;
     setStato("ok", "Collegato");
     quietUntil = Date.now() + 4000;
-    c.subscribe(BASE + myCode + "/#", { qos: 1 }, () => setTimeout(sync, isNew ? 1500 : 3500));
+    c.subscribe(BASE + myCode + "/#", { qos: 1 }, () => setTimeout(() => { if(client === c) sync(); }, isNew ? 1500 : 3500));
   });
   c.on("reconnect", () => { if(client === c && opened) setStato("wait", "Ricollegamento…"); });
   c.on("close", () => { if(client === c){ connected = false; if(opened) setStato("wait", "Ricollegamento…"); } });
@@ -276,13 +314,19 @@ function cleanL(o){
 function onMessage(t, payload){
   let o; try{ o = JSON.parse(payload.toString()); }catch(e){ return; }
   const parts = t.slice((BASE + code + "/").length).split("/");
+  const live = Date.now() > quietUntil;
   if(parts[0] === "list"){
     const l = cleanL(o); if(!l) return;
     if(newer(l, remote.list)) remote.list = { v: l.v, by: l.by };
     if(!newer(l, list)) return;
-    const remoteChange = list && l.by !== devId;
     list = l; save();
-    if(me && me.lv < list.v){ regenMine(); if(remoteChange && Date.now() > quietUntil) banner("Nuove cartelle!", "Ne \u00e8 stata generata una nuova per te"); }
+    if(me && me.lv < list.v && !ended) regenMine();
+  } else if(parts[0] === "end"){
+    const pid = str(o?.pid, 20), name = str(o?.name, 30);
+    if(pid && name) endGame({ pid, name }, live);
+  } else if(parts[0] === "next"){
+    const c = str(o?.code, 12).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if(c.length >= 4 && c !== code && o?.by !== devId){ nextGame = { code: c, name: str(o?.name, 30) || "Qualcuno" }; save(); renderEnd(false); }
   } else if(parts[0] === "p" && /^[a-z0-9]{4,20}$/.test(parts[1] || "")){
     const pid = parts[1], p = cleanP(o); if(!p) return;
     p.pid = pid;
@@ -294,7 +338,9 @@ function onMessage(t, payload){
     const old = others[pid];
     if(old && !newer(p, old)) return;
     others[pid] = p;
-    if(old && Date.now() > quietUntil) celebrate(old, p, true);
+    if(count(p) === 9) endGame({ pid, name: p.name }, live && !!old);
+    else if(old && live) alertOther(old, p);
+    else markTold(p);
     renderWho();
   }
 }
@@ -304,6 +350,7 @@ function sync(){
   ensureList();
   if(newer(list, remote.list)) pubList();
   if(me && newer(me, remote.me)) pubMe();
+  if(ended && me && ended.pid === me.pid) pub("end", { pid: me.pid, name: me.name, by: devId });
 }
 function ensureList(){
   if(!list){ list = { list: DEFAULT.slice(), v: 1, by: devId }; save(); }
@@ -320,31 +367,120 @@ function regenMine(){
 }
 
 function renderCard(){
-  const lns = linesOf(me), inl = new Set(lns.flat()), n = count(me);
+  const lns = linesOf(me), inl = new Set(lns.flat()), n = count(me), lock = !!ended;
   if(document.activeElement !== $("nome")) $("nome").value = me.name;
+  $("nome").disabled = lock;
   $("score").textContent = n + "/9";
   $("card").classList.toggle("win", n === 9);
-  $("grid").innerHTML = me.items.map((it, i) => `<button type="button" class="cell${me.marks[i] ? " on" : ""}${inl.has(i) ? " inline" : ""}" data-i="${i}" aria-pressed="${me.marks[i]}">${esc(it)}</button>`).join("");
-  $("foot").innerHTML = n === 9 ? "<b>BINGO!</b> Cartella completa." : lns.length ? `<b>${lns.length} ${lns.length === 1 ? "linea" : "linee"}</b> fatte, ancora ${9-n} da segnare.` : `${n} su 9 segnate.`;
+  $("card").classList.toggle("locked", lock);
+  $("grid").innerHTML = me.items.map((it, i) => `<button type="button" class="cell${me.marks[i] ? " on" : ""}${inl.has(i) ? " inline" : ""}" data-i="${i}" aria-pressed="${me.marks[i]}"${lock ? " disabled" : ""}>${esc(it)}</button>`).join("");
+  $("foot").innerHTML = n === 9 ? "<b>BINGO!</b> Cartella completa."
+    : lock ? "Partita finita: la cartella non si può più cambiare."
+    : n === 8 ? "<b>Ti manca una casella!</b>"
+    : lns.length ? `<b>${lns.length} ${lns.length === 1 ? "linea" : "linee"}</b> fatte, ancora ${9-n} da segnare.`
+    : `${n} su 9 segnate.`;
 }
 function renderWho(){
   const names = Object.values(others).map(p => p.name);
   $("who").textContent = names.length ? "Giocano anche: " + names.join(", ") : "Nessun altro ancora: manda il codice o il link agli altri.";
 }
 
-function celebrate(old, p, isRemote){
-  const nOld = count(old), n = count(p);
-  let hit = false;
-  if(n === 9 && nOld < 9){ banner("BINGO!", (isRemote ? p.name : "Tu") + (isRemote ? " ha vinto" : " hai vinto")); hit = true; }
-  else if(linesOf(p).length > linesOf(old).length){ banner("Linea!", isRemote ? p.name + " ha fatto linea" : ""); hit = true; }
-  if(hit && isRemote){ try{ navigator.vibrate?.([200, 100, 200]); }catch(e){} }
+// Avvisi sugli altri: solo la prima linea e quando manca una casella
+function markTold(p){
+  const t = told[p.pid] || (told[p.pid] = {});
+  if(linesOf(p).length) t.line = true;
+  if(count(p) >= 8) t.one = true;
 }
+function alertOther(old, p){
+  const t = told[p.pid] || (told[p.pid] = {});
+  let hit = false;
+  if(count(p) === 8 && count(old) < 8 && !t.one){
+    t.one = true; t.line = t.line || linesOf(p).length > 0;
+    banner("Attenzione!", "A " + p.name + " manca una sola casella"); hit = true;
+  } else if(linesOf(p).length && !linesOf(old).length && !t.line){
+    t.line = true;
+    banner("Linea!", p.name + " ha fatto la prima linea"); hit = true;
+  }
+  if(hit){ try{ navigator.vibrate?.([200, 100, 200]); }catch(e){} }
+}
+
 let bt;
 function banner(big, small){
   const b = $("banner");
   b.innerHTML = esc(big) + (small ? "<small>" + esc(small) + "</small>" : "");
   b.classList.add("show");
   clearTimeout(bt); bt = setTimeout(() => b.classList.remove("show"), 2800);
+}
+
+/* ---------- fine partita ---------- */
+function endGame(w, live){
+  if(ended) return;
+  ended = w; save();
+  if(me && w.pid === me.pid) pub("end", { pid: me.pid, name: me.name, by: devId });
+  if(!$("s3").hidden){ renderCard(); renderEnd(true); }
+  if(live && me){
+    const won = w.pid === me.pid;
+    rain(won ? "confetti" : "coal");
+    if(!won){ try{ navigator.vibrate?.([400, 120, 400]); }catch(e){} }
+  }
+}
+function renderEnd(open){
+  if(!ended || !me){ $("endbar").hidden = true; return; }
+  const won = ended.pid === me.pid;
+  $("endbar").hidden = false;
+  $("endTxt").textContent = won ? "Hai vinto tu!" : "Ha vinto " + ended.name;
+  $("fineBox").classList.toggle("lose", !won);
+  $("fineT").textContent = won ? "BINGO!" : "Ha vinto " + ended.name;
+  $("fineS").textContent = won ? "Hai vinto tu! Goditi i coriandoli." : "Per te quest'anno solo carbone. Ci si rifà alla prossima.";
+  $("nextBox").hidden = !nextGame;
+  if(nextGame) $("nextTxt").textContent = nextGame.name + " ha già creato la prossima partita.";
+  $("nuovaP").className = nextGame ? "btn ghost" : "btn";
+  if(nextGame){ $("nuovaP").style.color = "var(--cardInk)"; $("nuovaP").style.borderColor = "var(--line)"; }
+  else { $("nuovaP").style.color = ""; $("nuovaP").style.borderColor = ""; }
+  if(open) $("fine").hidden = false;
+}
+
+$("riapri").addEventListener("click", () => { renderEnd(true); $("nuovaP").focus(); });
+$("chiudi").addEventListener("click", () => { $("fine").hidden = true; });
+$("nuovaP").addEventListener("click", () => {
+  prevRoom = { code, name: me?.name || "" };
+  $("fine").hidden = true;
+  goList(list?.list);
+});
+$("nextGo").addEventListener("click", () => { const c = nextGame.code; $("fine").hidden = true; enterRoom(c, false); });
+
+/* ---------- coriandoli e carbone ---------- */
+let fxRun = 0;
+function rain(kind){
+  if(calm.matches) return;
+  const cv = $("fx"), ctx = cv.getContext("2d"), dpr = Math.min(devicePixelRatio || 1, 2);
+  const W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const colors = ["#c8102e", "#f2c14e", "#ffffff", "#5ad17a", "#ff8fa3"];
+  const N = kind === "confetti" ? 180 : 45;
+  const parts = Array.from({length: N}, () => kind === "confetti"
+    ? { x: Math.random()*W, y: -Math.random()*H*0.6, vx: (Math.random()-.5)*3, vy: 2 + Math.random()*3, r: Math.random()*6.28, vr: (Math.random()-.5)*.3, w: 6 + Math.random()*6, h: 4 + Math.random()*5, c: colors[Math.floor(Math.random()*colors.length)] }
+    : { x: Math.random()*W, y: -Math.random()*H*0.8, vx: (Math.random()-.5)*.8, vy: 2.5 + Math.random()*2.5, r: Math.random()*6.28, vr: (Math.random()-.5)*.08, s: 9 + Math.random()*12, pts: Array.from({length: 7}, (_, k) => [k/7*6.28, .7 + Math.random()*.4]) });
+  const id = ++fxRun, t0 = performance.now();
+  function frame(now){
+    if(id !== fxRun) return;
+    const el = now - t0;
+    ctx.clearRect(0, 0, W, H);
+    for(const p of parts){
+      p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      if(kind === "confetti"){ p.vy += .03; p.vx += Math.sin((el + p.y)/300)*.03; }
+      else p.vy += .05;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      if(kind === "confetti"){ ctx.fillStyle = p.c; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h * Math.abs(Math.cos(p.r*2))); }
+      else {
+        ctx.beginPath(); p.pts.forEach(([a, k], i) => { const x = Math.cos(a)*p.s*k, y = Math.sin(a)*p.s*k; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
+        ctx.fillStyle = "#1c1c1c"; ctx.fill(); ctx.strokeStyle = "#444"; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if(el < 5200) requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
+  }
+  requestAnimationFrame(frame);
 }
 
 /* ---------- eventi: accesso ---------- */
@@ -354,38 +490,46 @@ $("f1").addEventListener("submit", e => {
   if(c.length < 4){ $("e1").textContent = "Scrivi il codice che ti hanno mandato (almeno 4 caratteri)."; return; }
   enterRoom(c, false);
 });
-$("crea").addEventListener("click", () => {
-  $("lista").value = DEFAULT.join("\n"); $("e0").textContent = "";
-  show(0);
-});
+$("crea").addEventListener("click", () => { prevRoom = null; goList(); });
 $("f0").addEventListener("submit", e => {
   e.preventDefault();
   const l = [...new Set($("lista").value.split("\n").map(s => s.trim()).filter(Boolean))].slice(0, 80);
   if(l.length < 9){ $("e0").textContent = `Servono almeno 9 eventi, ne hai ${l.length}.`; return; }
-  enterRoom(rnd(5), true, l);
+  const newCode = rnd(5), go = () => enterRoom(newCode, true, l);
+  // annuncia la nuova partita a chi era nella precedente
+  if(prevRoom && client && connected && prevRoom.code === code){
+    const btn = $("creaOk"); btn.disabled = true;
+    let done = false; const fin = () => { if(done) return; done = true; btn.disabled = false; go(); };
+    client.publish(BASE + prevRoom.code + "/next", JSON.stringify({ code: newCode, name: prevRoom.name, by: devId }), { retain: true, qos: 1 }, fin);
+    setTimeout(fin, 2000);
+  } else go();
+  prevRoom = null;
 });
 $("ripristina").addEventListener("click", () => { $("lista").value = DEFAULT.join("\n"); });
-$("annulla").addEventListener("click", goCode);
+$("annulla").addEventListener("click", () => { if(code && me) goGame(); else goCode(); });
 $("indietro").addEventListener("click", () => { leave(); goCode(); });
 
 $("f2").addEventListener("submit", e => {
   e.preventDefault();
   const name = $("nameIn").value.trim().slice(0, 30);
   if(!name){ $("e2").textContent = "Scrivi il tuo nome."; return; }
+  ls.set("bingo-natale-name", name);
   const btn = $("genera"); btn.disabled = true; btn.textContent = "Carico la partita…";
   whenList(() => {
     btn.disabled = false; btn.textContent = "Genera la mia cartella";
-    // se ti eri gi\u00e0 iscritto con questo nome (es. da un altro browser), riprendi la tua cartella
+    // se ti eri gia' iscritto con questo nome (es. da un altro browser), riprendi la tua cartella
     const prev = Object.values(others).find(p => p.name.toLowerCase() === name.toLowerCase());
     if(prev){ me = { ...prev, by: devId, v: prev.v + 1 }; delete others[prev.pid]; }
     else me = { pid: rnd(8).toLowerCase(), name, items: pick9(list.list), marks: Array(9).fill(false), v: 1, lv: list.v, by: devId };
     pubMe(); goGame();
+    if(ended) renderEnd(true);
   });
 });
 
 function leave(){
   if(client){ try{ client.end(true); }catch(e){} }
-  client = null; connected = false; code = null; me = null; list = null; others = {};
+  client = null; connected = false; code = null; me = null; list = null; ended = null; nextGame = null; others = {};
+  $("fine").hidden = true;
   ls.del("bingo-natale-last");
   history.replaceState(null, "", location.pathname + location.search);
 }
@@ -398,20 +542,22 @@ $("esci").addEventListener("click", () => {
 
 /* ---------- eventi: gioco ---------- */
 $("grid").addEventListener("click", e => {
-  const c = e.target.closest(".cell"); if(!c) return;
-  const i = +c.dataset.i, old = { ...me, marks: me.marks.slice() };
+  const c = e.target.closest(".cell"); if(!c || ended) return;
+  const i = +c.dataset.i, before = linesOf(me).length;
   me.marks[i] = !me.marks[i]; me.v++; me.by = devId;
-  celebrate(old, me, false);
   pubMe(); renderCard();
+  if(count(me) === 9){ endGame({ pid: me.pid, name: me.name }, true); return; }
+  if(linesOf(me).length > before) banner("Linea!", "");
   $("grid").querySelector(`[data-i="${i}"]`)?.focus();
 });
 
 let nt;
 $("nome").addEventListener("input", e => {
+  if(ended) return;
   me.name = e.target.value.trim().slice(0, 30) || me.name;
+  ls.set("bingo-natale-name", me.name);
   clearTimeout(nt); nt = setTimeout(() => { me.v++; me.by = devId; pubMe(); }, 500);
 });
-
 
 $("copia").addEventListener("click", () => {
   const b = $("copia"), url = location.href.split("#")[0] + "#" + code;
@@ -423,7 +569,7 @@ $("copia").addEventListener("click", () => {
 /* ---------- avvio ---------- */
 const fromHash = decodeURIComponent(location.hash.slice(1)).toUpperCase().replace(/[^A-Z0-9]/g, "");
 const start = fromHash.length >= 4 ? fromHash : ls.get("bingo-natale-last");
-if(start) enterRoom(start, false); else goCode();
+if(start){ enterRoom(start, false); if(ended && me) renderEnd(true); } else goCode();
 }
 </script>
 </body>
