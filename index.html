@@ -158,6 +158,15 @@ h1 span{color:var(--gold)}
 .mbox p{margin:0;font-size:17px}
 .mbox .btn{width:100%}
 .mbox .back{justify-self:center}
+.joinf{display:grid;gap:8px;text-align:start;border-top:1px solid var(--line);padding-top:12px}
+.joinf label{font-weight:800;font-size:15px}
+.jrow{display:flex;gap:8px}
+.jrow input{flex:1;min-height:48px;border:2px solid var(--line);border-radius:14px;padding:8px 12px;font-size:18px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;background:#fff;color:var(--cardInk)}
+.jrow input::placeholder{text-transform:none;letter-spacing:normal;font-weight:500}
+.jrow input:focus{outline:none;border-color:var(--red)}
+.jrow .btn{width:auto}
+.mbox .err{color:var(--red);font-weight:700;font-size:14px;margin:0;min-height:0}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 18px}
 .next{background:#fff1c7;border-radius:16px;padding:12px;display:grid;gap:10px}
 @keyframes pop{from{transform:scale(.85);opacity:0}}
 </style>
@@ -171,7 +180,18 @@ h1 span{color:var(--gold)}
       <button class="btn" type="button" id="nextGo">Entra nella nuova partita</button>
     </div>
     <button class="btn" type="button" id="nuovaP">Crea una nuova partita</button>
-    <button class="back" type="button" id="chiudi">Guarda la mia cartella</button>
+    <form class="joinf" id="fJoin" novalidate>
+      <label for="codeEnd">Hai il codice di un'altra partita?</label>
+      <div class="jrow">
+        <input id="codeEnd" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="Codice">
+        <button class="btn" type="submit">Entra</button>
+      </div>
+      <p class="err" id="eEnd"></p>
+    </form>
+    <div class="links">
+      <button class="back" type="button" id="home">Torna alla pagina iniziale</button>
+      <button class="back" type="button" id="chiudi">Guarda la mia cartella</button>
+    </div>
   </div>
 </div>
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -447,6 +467,15 @@ $("nuovaP").addEventListener("click", () => {
   $("fine").hidden = true;
   goList(list?.list);
 });
+$("fJoin").addEventListener("submit", e => {
+  e.preventDefault();
+  const c = $("codeEnd").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if(c.length < 4){ $("eEnd").textContent = "Scrivi il codice che ti hanno mandato."; return; }
+  if(c === code){ $("eEnd").textContent = "Sei gi\u00e0 in questa partita."; return; }
+  $("eEnd").textContent = ""; $("codeEnd").value = ""; $("fine").hidden = true;
+  enterRoom(c, false);
+});
+$("home").addEventListener("click", () => { leave(); $("codeIn").value = ""; goCode(); });
 $("nextGo").addEventListener("click", () => { const c = nextGame.code; $("fine").hidden = true; enterRoom(c, false); });
 
 /* ---------- coriandoli e carbone ---------- */
